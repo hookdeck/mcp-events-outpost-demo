@@ -206,6 +206,7 @@ Outpost sets `webhook-id` to a random `msg_...` value per delivery (one event on
 | ChatGPT | Accepts the deliveries (`200`) and runs the task. See [Try it with ChatGPT](#try-it-with-chatgpt). |
 | Vercel AI SDK (`@ai-sdk/mcp`, `experimental_createMCPEventWebhook`) | 2.0.104 and earlier answer `400` to every event because they require `eventId` to equal `webhook-id`, so `onEvent` never runs (the verification challenge passes). 2.0.105 and later (fix [vercel/ai#25451](https://github.com/vercel/ai/pull/25451)) accept the deliveries (`204`) and run `onEvent`; observed 2026-11-26 with Outpost 1.11 on 2.0.105 and 2.0.106. Example in [src/clients/vercel-ai-sdk](src/clients/vercel-ai-sdk). |
 | Mastra (`@mastra/mcp` 2.10.0) | Accepts the deliveries (`200`) and hands each occurrence to the subscriber. Example in [src/clients/mastra](src/clients/mastra). |
+| TanStack AI (`@tanstack/ai-mcp`) | 1.3.1 answers `400` to every event because it requires `eventId` to equal `webhook-id`, so `onEvent` never runs (the verification challenge passes). 1.3.3 and later accept the deliveries (`204`) and run `onEvent`; observed 2026-11-30 with Outpost 1.11 on 1.3.3. Example in [src/clients/tanstack-ai](src/clients/tanstack-ai). |
 | This repo's test subscriber, and Outpost's `mcp-dev check` receiver | Accept the deliveries. |
 
 Receivers should deduplicate on `webhook-id`. A receiver that deduplicates on `eventId` must scope it to the subscription (`X-MCP-Subscription-Id`), because one event is delivered once per matching subscription.
@@ -279,6 +280,7 @@ Everything is documented in [`.env.example`](.env.example). `MCP_TOKENS` maps de
 `src/clients/` holds subscriber examples for MCP clients other than the test subscriber in `src/client/`. Each is self-contained, with its own README.
 
 - **[Vercel AI SDK](src/clients/vercel-ai-sdk/README.md)** (`@ai-sdk/mcp` 2.0.105 or later): `experimental_createMCPEventWebhook` receives the deliveries through an Event Gateway `MCP_EVENTS` source. Earlier versions answer `400` to every event.
+- **[TanStack AI](src/clients/tanstack-ai/README.md)** (`@tanstack/ai-mcp` 1.3.3 or later): `createMCPEventWebhook` receives the deliveries through an Event Gateway `MCP_EVENTS` source. 1.3.1 answers `400` to every event.
 
 ## Tests
 
@@ -339,6 +341,7 @@ src/
   clients/
     mastra/        Mastra (@mastra/mcp) subscriber, its own package (see its README)
     vercel-ai-sdk/ Vercel AI SDK (@ai-sdk/mcp) subscriber, its own package (see its README)
+    tanstack-ai/   TanStack AI (@tanstack/ai-mcp) subscriber, its own package (see its README)
 scripts/
   order.ts         npm run order
   tunnel.ts        npm run tunnel (dev quick tunnel)
