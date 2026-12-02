@@ -59,6 +59,7 @@ const webhook = createMCPEventWebhook({
   onEvent: async ({ subscription, event, messageId }) => {
     const id = `${subscription.id}:${messageId}`;
     if (handled.has(id)) return;
+    // Added before the work, so a throw after this makes the library return 503 and the retry is skipped. A real app should add it after the work succeeds.
     handled.add(id);
     const order = event.data as { orderId?: string; currency?: string; total?: number };
     console.log(`[tanstack-ai] ${event.name} ${event.eventId}: order ${order.orderId} ${order.total} ${order.currency}`);
@@ -122,6 +123,7 @@ scheduleRefresh(subscription.refreshBefore);
 const shutdown = async () => {
   clearTimeout(refreshTimer);
   await events.unsubscribe({ key: subscription.key }).catch((error) => console.error(`[tanstack-ai] unsubscribe failed: ${error.message}`));
+  await mcp.close();
   receiver.close();
   process.exit(0);
 };
