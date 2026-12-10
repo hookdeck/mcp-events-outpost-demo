@@ -41,7 +41,7 @@ Against this demo on 9 Dec 2026 with `@mastra/mcp` 2.13.0 (managed Outpost, `Out
 | Subscribe again | Gets the same subscription ID back, because the callback URL and arguments are the same. |
 | Unlisted event name | `subscribe` rejects with `MCP_EVENTS_UNKNOWN_EVENT` and sends no `events/subscribe`. |
 | No shared secret | `subscribe` succeeded, because Outpost had already verified that URL for the tenant. Every delivery was then rejected by the source (`VERIFICATION_FAILED`), and nothing arrived. |
-| `deliveryStatus`, `cursor` | Outpost returns neither: `deliveryStatus` is `undefined` and `cursor` is `null`. |
+| `deliveryStatus`, `cursor` | `cursor` is `null`. The first subscribe has no `deliveryStatus`, and a renewal returns it with only `active` (observed 10 Dec 2026), never `lastError`. |
 
 `gap` and `terminated` handling, a failed refresh and a restart while deliveries are in flight were not run.
 
