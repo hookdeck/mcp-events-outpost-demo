@@ -104,7 +104,7 @@ const subscription = await mcp.events.subscribe(
   args,
   { delivery: 'webhook' },
 );
-// Recoverable errors, such as a refresh that reports failing delivery.
+// Errors Mastra retries, such as a failed refresh.
 subscription.onError((error) =>
   console.error(`[mastra] ${(error as { id?: string }).id}: ${error.message}`),
 );
@@ -122,24 +122,31 @@ const shutdown = async () => {
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
-// The receiver answers 200 once an occurrence is queued for this loop, before
-// the loop runs. Outpost doesn't retry an occurrence the loop fails on, so
-// handle failures here.
+// The receiver answers 200 once an event is queued for this loop, before the
+// loop runs, so Outpost doesn't retry an event the loop fails on. Catch errors
+// for each event: an error that leaves the loop cancels the subscription,
+// which sends events/unsubscribe.
 try {
   for await (const event of subscription) {
-    const order = event.data as {
-      orderId?: string;
-      currency?: string;
-      total?: number;
-    };
-    console.log(
-      `[mastra] ${event.name} ${event.eventId}: order`,
-      `${order.orderId} ${order.total} ${order.currency}`,
-    );
+    try {
+      const order = event.data as {
+        orderId?: string;
+        currency?: string;
+        total?: number;
+      };
+      console.log(
+        `[mastra] ${event.name} ${event.eventId}: order`,
+        `${order.orderId} ${order.total} ${order.currency}`,
+      );
+    } catch (error) {
+      console.error(
+        `[mastra] ${event.eventId} failed: ${(error as Error).message}`,
+      );
+    }
   }
 } catch (error) {
-  // The subscription can't continue, for example after repeated failed
-  // refreshes. Subscribe again to start a new one.
+  // The subscription can't continue, for example because the server
+  // rejected a refresh with an error Mastra doesn't retry. Subscribe again.
   console.error(
     `[mastra] subscription ended: ${(error as { id?: string }).id}:`,
     (error as Error).message,
