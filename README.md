@@ -205,7 +205,7 @@ Outpost sets `webhook-id` to a random `msg_...` value per delivery (one event on
 |---|---|
 | ChatGPT | Accepts the deliveries (`200`) and runs the task. See [Try it with ChatGPT](#try-it-with-chatgpt). |
 | Vercel AI SDK (`@ai-sdk/mcp`, `experimental_createMCPEventWebhook`) | 2.0.104 and earlier answer `400` to every event because they require `eventId` to equal `webhook-id`, so `onEvent` never runs (the verification challenge passes). 2.0.105 and later (fix [vercel/ai#25451](https://github.com/vercel/ai/pull/25451)) accept the deliveries (`204`) and run `onEvent`; observed 2026-11-26 with Outpost 1.11 on 2.0.105 and 2.0.106. Example in [src/clients/vercel-ai-sdk](src/clients/vercel-ai-sdk). |
-| Mastra (`@mastra/mcp` 2.10.0) | Accepts the deliveries (`200`) and hands each occurrence to the subscriber. Example in [src/clients/mastra](src/clients/mastra). |
+| Mastra (`@mastra/mcp`) | Accepts the deliveries (`200`) and hands each occurrence to the subscriber; observed 2026-11-25 on 2.10.0 and 2026-12-09 with Outpost 1.11.1 on 2.13.0. Example in [src/clients/mastra](src/clients/mastra). |
 | TanStack AI (`@tanstack/ai-mcp`) | 1.3.1 answers `400` to every event because it requires `eventId` to equal `webhook-id`, so `onEvent` never runs (the verification challenge passes). 1.3.3 and later accept the deliveries (`204`) and run `onEvent`; observed 2026-11-30 with Outpost 1.11 on 1.3.3. Example in [src/clients/tanstack-ai](src/clients/tanstack-ai). |
 | This repo's test subscriber, and Outpost's `mcp-dev check` receiver | Accept the deliveries. |
 
