@@ -67,17 +67,15 @@ With `npm run tunnel` running:
 MCP_TOKEN=<token> PROFILE=beta npm run conformance
 ```
 
-The delivery checks need an event while the run waits (30 seconds). The demo server has no tool that publishes one, so `--trigger-tool get_order` is a no-op (the CLI warns that it returned `isError`) and you place the orders. In another terminal, in the repo root:
+The delivery checks need an event while the run waits (30 seconds). The script passes `--trigger-tool place_test_order`, a demo server tool that places a 150 USD order, so the run publishes its own event.
 
-```sh
-while true; do npm run order -- --currency USD --total 150 >/dev/null; sleep 3; done
-```
+If `events-subscribe-result-shape` fails with `InvalidParams` and most checks are skipped, Outpost refused the callback URL. With a new quick tunnel, the usual cause is that its host name doesn't resolve yet. Wait a minute and run it again.
 
 The result JSON goes to stdout and a table to stderr. The exit code is `0` passed, `1` failed and `3` incomplete.
 
 ## Conformance results
 
-Observed on 2026-12-21 with `@mcpjam/cli` 7.5.0 against the demo server and managed Outpost. The same two checks failed with 6.4.5 on 2026-11-26.
+Observed on 2026-12-21 with `@mcpjam/cli` 7.5.0 against the demo server and managed Outpost, both with `--trigger-tool place_test_order` and with a no-op trigger while orders were placed by hand. The same two checks failed with 6.4.5 on 2026-11-26.
 
 | Profile | Outcome |
 |---|---|

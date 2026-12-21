@@ -31,6 +31,20 @@ export function buildMcpServer(deps: { subscriptions: SubscriptionService; store
     },
   );
 
+  mcpServer.registerTool(
+    'place_test_order',
+    {
+      description:
+        'Place a test order in the demo store (150 USD, so highValue is true), which publishes order.created. ' +
+        'A trigger for conformance checks, such as `mcpjam events conformance --trigger-tool place_test_order`.',
+      inputSchema: z.object({}),
+    },
+    async () => {
+      const { order, published, failed } = await store.placeOrder({ total: 150, currency: 'USD', itemCount: 1, customerName: 'Test Customer' });
+      return { content: [{ type: 'text', text: JSON.stringify({ orderId: order.orderId, published, failed }) }] };
+    },
+  );
+
   // McpServer has no API for custom methods, so register them on the low-level Server it wraps.
   const { server } = mcpServer;
   const anyParams = z.record(z.string(), z.unknown());

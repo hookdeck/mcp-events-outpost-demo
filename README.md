@@ -329,7 +329,7 @@ src/
   server/
     index.ts       entry point (npm run server)
     app.ts         HTTP routing: /mcp (bearer auth), /demo/orders
-    mcp.ts         MCP server: events capability, events/* handlers, get_order tool
+    mcp.ts         MCP server: events capability, events/* handlers, get_order and place_test_order tools
     subscriptions.ts  tenant, permission check and lifetime policy, then a call to Outpost
     outpost-mcp.ts Outpost's MCP routes, and its errors as JSON-RPC errors
     events.ts      the order type
