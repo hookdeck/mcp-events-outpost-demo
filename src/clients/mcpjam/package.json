@@ -2,12 +2,14 @@
   "name": "mcp-events-outpost-demo-mcpjam",
   "private": true,
   "type": "module",
-  "description": "MCPJam CLI (@mcpjam/cli) watching and conformance-checking the demo server's order.created events.",
+  "description": "MCPJam CLI (@mcpjam/cli) watching, subscribing to and conformance-checking the demo server's order.created events.",
   "scripts": {
-    "watch": "mcpjam events watch order.created --url ${MCP_SERVER_URL:-http://localhost:3000/mcp} --access-token $MCP_TOKEN --profile ${PROFILE:-beta} --listen 127.0.0.1:${RECEIVER_PORT:-4000} --public-url $PUBLIC_URL --ttl 300",
-    "conformance": "mcpjam events conformance --url ${MCP_SERVER_URL:-http://localhost:3000/mcp} --access-token $MCP_TOKEN --profile ${PROFILE:-beta} --event-args 'order.created={}' --listen 127.0.0.1:${RECEIVER_PORT:-4000} --public-url $PUBLIC_URL --trigger-tool get_order --trigger-args '{\"orderId\":\"noop\"}' --wait-ms 30000"
+    "watch": "E=${EVENT_ARGS:-'{}'}; mcpjam events watch order.created --url ${MCP_SERVER_URL:-http://localhost:3000/mcp} --access-token $MCP_TOKEN --profile ${PROFILE:-beta} --event-args \"$E\" --listen 127.0.0.1:${RECEIVER_PORT:-4000} --public-url ${PUBLIC_URL:-$(cat ../../../.tunnel-url 2>/dev/null)} --ttl 300",
+    "conformance": "mcpjam events conformance --url ${MCP_SERVER_URL:-http://localhost:3000/mcp} --access-token $MCP_TOKEN --profile ${PROFILE:-beta} --event-args 'order.created={}' --listen 127.0.0.1:${RECEIVER_PORT:-4000} --public-url ${PUBLIC_URL:-$(cat ../../../.tunnel-url 2>/dev/null)} --trigger-tool get_order --trigger-args '{\"orderId\":\"noop\"}' --wait-ms 30000",
+    "subscribe": "E=${EVENT_ARGS:-'{}'}; mcpjam events subscribe order.created --url ${MCP_SERVER_URL:-http://localhost:3000/mcp} --access-token $MCP_TOKEN --profile ${PROFILE:-beta} --event-args \"$E\" --callback-url $CALLBACK_URL --secret-file $SECRET_FILE",
+    "unsubscribe": "E=${EVENT_ARGS:-'{}'}; mcpjam events unsubscribe order.created --url ${MCP_SERVER_URL:-http://localhost:3000/mcp} --access-token $MCP_TOKEN --profile ${PROFILE:-beta} --event-args \"$E\" --callback-url $CALLBACK_URL"
   },
   "dependencies": {
-    "@mcpjam/cli": "6.4.5"
+    "@mcpjam/cli": "7.5.0"
   }
 }

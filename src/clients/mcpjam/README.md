@@ -1,53 +1,99 @@
 # MCPJam subscriber and conformance check
 
-The [MCPJam](https://www.mcpjam.com) CLI (`@mcpjam/cli` 6.4.5; the Inspector it belongs to is `@mcpjam/inspector` 3.25.3) subscribing to the demo server's `order.created` events by webhook, with Outpost delivering. Observed against this demo on 2026-11-26 for all three profiles (`beta`, `draft`, `chatgpt`): subscribe, delivery (`200` to Outpost's per-message `msg_...` `webhook-id`), refresh, `gap` and `terminated` handling and unsubscribe work.
+The [MCPJam](https://www.mcpjam.com) CLI (`@mcpjam/cli` 7.5.0) subscribing to the demo server's `order.created` events by webhook, with Outpost delivering, and checking the server against each MCP Events profile MCPJam knows: `beta` (SEP-3415's Events Beta extension), `draft` (the earlier working-group draft) and `chatgpt` (OpenAI's implementer guide).
 
-It is a separate package so the demo's own dependencies stay small. It has no code of its own: two npm scripts call the `mcpjam` binary.
+It is a separate package so the demo's own dependencies stay small. It has no code of its own: npm scripts call the `mcpjam` binary. It is not part of the root scripts, type check or tests.
 
-## Run it
+Observed on 2026-12-21 against this demo and managed Outpost, under all three profiles:
 
-1. Start the demo server (`npm run server`) and note a token from `MCP_TOKENS`.
-2. Get a public HTTPS origin that reaches the receiver. **This example can't use Event Gateway.** `mcpjam events watch` generates a signing secret for each run and has no flag to set one, and an Event Gateway `MCP_EVENTS` source holds one secret, so the source would reject MCPJam's deliveries. Use a quick tunnel:
+| Command | Result |
+|---|---|
+| `watch` | Subscribe, verification challenge, delivery, refresh at half the granted lifetime, and unsubscribe all worked. MCPJam's receiver accepted Outpost's deliveries, including the per-delivery `msg_...` `webhook-id`. With `{"currency":"USD","highValue":true}`, only matching orders arrived. |
+| `subscribe` through an Event Gateway `MCP_EVENTS` source | Subscribe and the source's verification passed. Each delivery reached the source and verified against the secret in `--secret-file`. `unsubscribe` printed `{"outcome":"removed"}`. |
+| `conformance` | `beta` passed. `draft` and `chatgpt` failed the same two checks. See [Conformance results](#conformance-results). |
 
-   ```sh
-   cloudflared tunnel --url http://127.0.0.1:4000
-   ```
-
-3. Install and watch:
-
-   ```sh
-   cd src/clients/mcpjam
-   npm install
-   MCP_TOKEN=<token> PUBLIC_URL=https://<random>.trycloudflare.com npm run watch
-   ```
-
-   `PROFILE` is `beta` (default), `draft` or `chatgpt`. `MCP_SERVER_URL` and `RECEIVER_PORT` (default `4000`) are optional.
-
-4. In the repo root, place an order: `npm run order -- --currency USD --total 100`. MCPJam prints each occurrence as one JSON line on stdout.
-
-## Conformance check
+## Install
 
 ```sh
-MCP_TOKEN=<token> PUBLIC_URL=https://<random>.trycloudflare.com PROFILE=beta npm run conformance
+cd src/clients/mcpjam
+npm install
 ```
 
-While it waits for a delivery, place an order (`npm run order`) or run one in a loop. The demo server has no tool that publishes an event, so `--trigger-tool get_order` is a no-op and the order you place is the trigger.
+Start the demo server in the repo root (`npm run server`) and note a token from `MCP_TOKENS`. The scripts default to `http://localhost:3000/mcp`; set `MCP_SERVER_URL` to change it. `PROFILE` is `beta` (default), `draft` or `chatgpt`.
 
-Observed on 2026-11-26 against the demo server and managed Outpost:
+## Which public URL
+
+Outpost only delivers to public `https` URLs, and there are two ways to give MCPJam one:
+
+- **`watch` and `conformance` need a tunnel that passes requests and responses straight through,** such as the repo's `npm run tunnel` (a Cloudflare quick tunnel to port `4000`). Both commands run their own receiver, generate a new signing secret on every run, and must answer Outpost's verification challenge themselves. `conformance` also requires `--public-url` to be a bare origin, with no path. An Event Gateway source can't do either: its URL has a path (`https://hkdk.events/<source-id>`), and an `MCP_EVENTS` source answers the challenge itself, only for its own secrets.
+- **`subscribe` works with an Event Gateway `MCP_EVENTS` source,** because `--secret-file` lets you give MCPJam the source's secret. The source answers the challenge, and `hookdeck listen` shows each delivery.
+
+## Watch
+
+In the repo root, start the tunnel and leave it running. It writes its URL to `.tunnel-url`, which the scripts read when `PUBLIC_URL` is not set:
+
+```sh
+npm run tunnel
+```
+
+Then, in this directory:
+
+```sh
+MCP_TOKEN=<token> EVENT_ARGS='{"currency":"USD","highValue":true}' npm run watch
+```
+
+In the repo root, place an order: `npm run order -- --currency USD --total 150`. MCPJam prints each occurrence as one JSON line on stdout. Ctrl-C unsubscribes.
+
+## Subscribe through Event Gateway
+
+Create an `MCP_EVENTS` source with a secret you keep in a file, as in the demo's [quickstart](../../../README.md), and forward it with `hookdeck listen 4000 <source-name>`. Then:
+
+```sh
+umask 077; printf '%s' "$SECRET" > webhook.secret
+MCP_TOKEN=<token> CALLBACK_URL=https://hkdk.events/<source-id> SECRET_FILE=webhook.secret npm run subscribe
+```
+
+Place an order, and the delivery appears in `hookdeck listen`. Remove the subscription with the same `MCP_TOKEN`, `EVENT_ARGS` and `CALLBACK_URL`:
+
+```sh
+MCP_TOKEN=<token> CALLBACK_URL=https://hkdk.events/<source-id> npm run unsubscribe
+```
+
+## Conformance
+
+With `npm run tunnel` running:
+
+```sh
+MCP_TOKEN=<token> PROFILE=beta npm run conformance
+```
+
+The delivery checks need an event while the run waits (30 seconds). The demo server has no tool that publishes one, so `--trigger-tool get_order` is a no-op (the CLI warns that it returned `isError`) and you place the orders. In another terminal, in the repo root:
+
+```sh
+while true; do npm run order -- --currency USD --total 150 >/dev/null; sleep 3; done
+```
+
+The result JSON goes to stdout and a table to stderr. The exit code is `0` passed, `1` failed and `3` incomplete.
+
+## Conformance results
+
+Observed on 2026-12-21 with `@mcpjam/cli` 7.5.0 against the demo server and managed Outpost. The same two checks failed with 6.4.5 on 2026-11-26.
 
 | Profile | Outcome |
 |---|---|
-| `beta` | passed (18 passed, 0 failed, 4 skipped) |
-| `draft` | failed: `events-webhook-id-equals-event-id` and `events-consent-failure-blocks-delivery` |
-| `chatgpt` | failed: the same two checks |
+| `beta` (`beta@c77b843`) | passed (18 passed, 0 failed, 4 skipped) |
+| `draft` (`draft@28ec35e`) | failed (16 passed, 2 failed, 4 skipped): `events-webhook-id-equals-event-id` and `events-consent-failure-blocks-delivery` |
+| `chatgpt` (`chatgpt@2026-11-05`) | failed (19 passed, 2 failed, 1 skipped): the same two checks. The three ChatGPT readiness checks passed. |
 
-The `draft` and `chatgpt` profiles require `webhook-id` to equal `eventId`, which Outpost doesn't do (it sends a per-message `msg_...` id, as the `beta` profile expects). The consent check expects the draft error code `-32015`; the server returns the Beta code `-32027`.
+The skipped checks are poll-only (`order.created` offers webhook delivery only) and, outside the `chatgpt` profile, the ChatGPT readiness checks.
+
+What the two failures mean:
+
+- **`events-webhook-id-equals-event-id`:** the `draft` and `chatgpt` profiles require the `webhook-id` header to equal the body's `eventId`. Outpost sends a random `msg_...` ID per delivery instead, as SEP-3415 requires and the `beta` profile checks (`events-webhook-message-id`). Outpost has no setting to change it. ChatGPT itself accepted Outpost's deliveries when the demo tested it on 2026-11-13, but clients that enforce the rule answer `400` to every delivery. See [`webhook-id` and other subscribers](../../../README.md#webhook-id-and-other-subscribers).
+- **`events-consent-failure-blocks-delivery`:** the server did refuse a subscription whose callback failed the challenge, but with SEP-3415's CallbackEndpointError code `-32027`. The `draft` and `chatgpt` profiles expect `-32015`. The demo returns Outpost's error unchanged. A server could map the code for clients that expect the older one, but it would first have to tell those clients apart, for example by their client name.
 
 ## What to know
 
-- **Receiver and `webhook-id`:** MCPJam's receiver accepts Outpost's `msg_...` ids under every profile (`200`). It de-duplicates by `eventId`, so a replayed delivery gets `{"duplicate":true}`.
-- **Capability key:** `beta` reads only `capabilities.extensions["io.modelcontextprotocol/events"]`; `draft` and `chatgpt` read only the top-level `capabilities.events`. The demo server advertises both.
-- **`Mcp-Name`:** sent on subscribe and unsubscribe under `beta` only.
-- **Refresh:** MCPJam refreshes at half of the granted lifetime.
-- **Behind Event Gateway:** `mcpjam events subscribe order.created --callback-url <source url> --secret-file <file holding the source's whsec_ secret>` works with an `MCP_EVENTS` source, but it only subscribes. You run the receiver.
-- **Inspector UI:** the local Inspector (`npx @mcpjam/inspector`) redirected to a MCPJam sign-in page when opened on the Events tab, so it wasn't exercised.
+- **Capability key:** `beta` reads `capabilities.extensions["io.modelcontextprotocol/events"]`, and `draft` and `chatgpt` read the top-level `capabilities.events` (MCPJam's [CLI docs](https://docs.mcpjam.com/cli/events)). The demo server advertises both, so every profile finds it.
+- **Refresh:** with `--ttl 60`, `watch` refreshed every 30 seconds, at half of the lifetime the server granted.
+- **`watch` and `--secret-file`:** `watch` has no flag to set its secret in 7.5.0, which is why it can't use an Event Gateway source.
