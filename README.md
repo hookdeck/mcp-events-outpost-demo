@@ -319,6 +319,7 @@ On 2026-11-13, against Outpost v1.9.0, 38 rules passed, including delivery, retr
 - **No permission model.** Every principal may receive every order.
 - **The tenant list** is a JSON file (`data/tenants.json`). A real server would use its database.
 - **`/demo/orders` is unauthenticated** and the orders live in memory.
+- **The `place_test_order` tool publishes to every subscribed tenant.** Any principal with a token can call it, and its order reaches every tenant's matching subscriptions, not only the caller's, like `/demo/orders`. It exists as a trigger for `mcpjam events conformance`.
 
 ## Project layout
 

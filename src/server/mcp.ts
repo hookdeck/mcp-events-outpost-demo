@@ -35,8 +35,9 @@ export function buildMcpServer(deps: { subscriptions: SubscriptionService; store
     'place_test_order',
     {
       description:
-        'Place a test order in the demo store (150 USD, so highValue is true), which publishes order.created. ' +
-        'A trigger for conformance checks, such as `mcpjam events conformance --trigger-tool place_test_order`.',
+        'Demo only: place a test order in the demo store (150 USD, so highValue is true), which publishes ' +
+        'order.created to every subscribed tenant, not only the caller\'s. A trigger for conformance checks, ' +
+        'such as `mcpjam events conformance --trigger-tool place_test_order`.',
       inputSchema: z.object({}),
     },
     async () => {

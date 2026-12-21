@@ -67,7 +67,7 @@ With `npm run tunnel` running:
 MCP_TOKEN=<token> PROFILE=beta npm run conformance
 ```
 
-The delivery checks need an event while the run waits (30 seconds). The script passes `--trigger-tool place_test_order`, a demo server tool that places a 150 USD order, so the run publishes its own event.
+The delivery checks need an event while the run waits (30 seconds). The script passes `--trigger-tool place_test_order`, a demo server tool that places a 150 USD order, so the run publishes its own event. Like `/demo/orders`, the tool publishes to every subscribed tenant, so run it against your own demo server only.
 
 If `events-subscribe-result-shape` fails with `InvalidParams` and most checks are skipped, Outpost refused the callback URL. With a new quick tunnel, the usual cause is that its host name doesn't resolve yet. Wait a minute and run it again.
 
@@ -87,7 +87,7 @@ The skipped checks are poll-only (`order.created` offers webhook delivery only) 
 
 What the two failures mean:
 
-- **`events-webhook-id-equals-event-id`:** the `draft` and `chatgpt` profiles require the `webhook-id` header to equal the body's `eventId`. Outpost sends a random `msg_...` ID per delivery instead, as SEP-3415 requires and the `beta` profile checks (`events-webhook-message-id`). Outpost has no setting to change it. ChatGPT itself accepted Outpost's deliveries when the demo tested it on 2026-11-13, but clients that enforce the rule answer `400` to every delivery. See [`webhook-id` and other subscribers](../../../README.md#webhook-id-and-other-subscribers).
+- **`events-webhook-id-equals-event-id`:** the `draft` and `chatgpt` profiles require the `webhook-id` header to equal the body's `eventId`. Outpost sends a random `msg_...` ID per delivery instead, as SEP-3415 requires and the `beta` profile checks (`events-webhook-message-id`). Outpost has no setting to change it for MCP Events deliveries. Its `DESTINATIONS_WEBHOOK_COMPAT_*` settings can add a `webhook-id={{.EventID}}` header, but only to webhook destinations, and Outpost signs MCP deliveries over the `msg_...` ID (checked in Outpost's `main` on 2026-12-15). ChatGPT itself accepted Outpost's deliveries when the demo tested it on 2026-11-13, but clients that enforce the rule answer `400` to every delivery. See [`webhook-id` and other subscribers](../../../README.md#webhook-id-and-other-subscribers).
 - **`events-consent-failure-blocks-delivery`:** the server did refuse a subscription whose callback failed the challenge, but with SEP-3415's CallbackEndpointError code `-32027`. The `draft` and `chatgpt` profiles expect `-32015`. The demo returns Outpost's error unchanged. A server could map the code for clients that expect the older one, but it would first have to tell those clients apart, for example by their client name.
 
 ## What to know
