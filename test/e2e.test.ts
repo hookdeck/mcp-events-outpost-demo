@@ -245,6 +245,23 @@ describe('MCP Events with Outpost, end to end', () => {
     }
   });
 
+  it('places a test order with the place_test_order tool, which publishes order.created', async () => {
+    const alice = new Subscriber({ serverUrl, token: 'tok-alice', eventName: 'order.created', log: () => {} });
+    await alice.start();
+    const client = await rawClient('tok-bob');
+    try {
+      const before = outpost.published.length;
+      const result = await client.callTool({ name: 'place_test_order', arguments: {} });
+      expect(result.isError).toBeFalsy();
+      const published = outpost.published.slice(before);
+      expect(published.map((e) => e.topic)).toContain('order.created');
+      expect(published.find((e) => e.tenant_id === 'mcp_alice')?.data).toMatchObject({ total: 150, currency: 'USD', highValue: true });
+    } finally {
+      await client.close();
+      await alice.stop();
+    }
+  });
+
   it('answers 400 to a malformed /demo/orders body and accepts an empty one', async () => {
     const bad = await fetch(`${storeUrl}/demo/orders`, { method: 'POST', body: '{not json' });
     expect(bad.status).toBe(400);

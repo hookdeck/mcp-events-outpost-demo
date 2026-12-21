@@ -208,6 +208,7 @@ Outpost sets `webhook-id` to a random `msg_...` value per delivery (one event on
 | Mastra (`@mastra/mcp`) | Accepts the deliveries (`200`) and hands each occurrence to the subscriber; observed 2026-11-25 on 2.10.0 and 2026-12-09 with Outpost 1.11.1 on 2.13.0. Example in [src/clients/mastra](src/clients/mastra). |
 | TanStack AI (`@tanstack/ai-mcp`) | 1.3.1 answers `400` to every event because it requires `eventId` to equal `webhook-id`, so `onEvent` never runs (the verification challenge passes). 1.3.3 and later accept the deliveries (`204`) and run `onEvent`; observed 2026-11-30 with Outpost 1.11 on 1.3.3. Example in [src/clients/tanstack-ai](src/clients/tanstack-ai). |
 | This repo's test subscriber, and Outpost's `mcp-dev check` receiver | Accept the deliveries. |
+| MCPJam CLI (`@mcpjam/cli`) | `events watch` accepts the deliveries (`200`) under every profile; observed 2026-12-21 with 7.5.0. `events conformance` under the `draft` and `chatgpt` profiles fails `events-webhook-id-equals-event-id`. Example in [src/clients/mcpjam](src/clients/mcpjam). |
 
 Receivers should deduplicate on `webhook-id`. A receiver that deduplicates on `eventId` must scope it to the subscription (`X-MCP-Subscription-Id`), because one event is delivered once per matching subscription.
 
@@ -281,6 +282,7 @@ Everything is documented in [`.env.example`](.env.example). `MCP_TOKENS` maps de
 
 - **[Vercel AI SDK](src/clients/vercel-ai-sdk/README.md)** (`@ai-sdk/mcp` 2.0.105 or later): `experimental_createMCPEventWebhook` receives the deliveries through an Event Gateway `MCP_EVENTS` source. Earlier versions answer `400` to every event.
 - **[TanStack AI](src/clients/tanstack-ai/README.md)** (`@tanstack/ai-mcp` 1.3.3 or later): `createMCPEventWebhook` receives the deliveries through an Event Gateway `MCP_EVENTS` source. 1.3.1 answers `400` to every event.
+- **[MCPJam](src/clients/mcpjam/README.md)** (`@mcpjam/cli` 7.5.0): `mcpjam events watch` and `subscribe` receive the deliveries, and `mcpjam events conformance` checks the server under the `beta`, `draft` and `chatgpt` profiles. `beta` passes; `draft` and `chatgpt` fail on `webhook-id` and the CallbackEndpointError code.
 
 ## Tests
 
@@ -317,6 +319,7 @@ On 2026-11-13, against Outpost v1.9.0, 38 rules passed, including delivery, retr
 - **No permission model.** Every principal may receive every order.
 - **The tenant list** is a JSON file (`data/tenants.json`). A real server would use its database.
 - **`/demo/orders` is unauthenticated** and the orders live in memory.
+- **The `place_test_order` tool publishes to every subscribed tenant.** Any principal with a token can call it, and its order reaches every tenant's matching subscriptions, not only the caller's, like `/demo/orders`. It exists as a trigger for `mcpjam events conformance`.
 
 ## Project layout
 
@@ -327,7 +330,7 @@ src/
   server/
     index.ts       entry point (npm run server)
     app.ts         HTTP routing: /mcp (bearer auth), /demo/orders
-    mcp.ts         MCP server: events capability, events/* handlers, get_order tool
+    mcp.ts         MCP server: events capability, events/* handlers, get_order and place_test_order tools
     subscriptions.ts  tenant, permission check and lifetime policy, then a call to Outpost
     outpost-mcp.ts Outpost's MCP routes, and its errors as JSON-RPC errors
     events.ts      the order type
